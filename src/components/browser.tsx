@@ -5,12 +5,13 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { groupTabsByContent } from '@/ai/flows/group-tabs-by-content';
 import { suggestSearchTerms } from '@/ai/flows/suggest-search-terms';
 import { summarizeWebPage, type SummarizeWebPageOutput } from '@/ai/flows/summarize-web-page';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { useDebounce } from '@/hooks/use-debounce';
 import type { Bookmark, HistoryItem, Tab, TabGroup } from '@/types';
 import BrowserSidebar from '@/components/browser-sidebar';
 import BrowserToolbar from '@/components/browser-toolbar';
 import { useToast } from '@/hooks/use-toast';
-import { BookOpen, CheckCircle, Loader2, PanelLeft, Sparkles, XCircle } from 'lucide-react';
+import { BookOpen, CheckCircle, Loader2, PanelLeft, Sparkles, XCircle, Volume2 } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -41,6 +42,8 @@ export default function Browser() {
   const [isReadingMode, setIsReadingMode] = useState(false);
   const [readingContent, setReadingContent] = useState<SummarizeWebPageOutput | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
+  const [audioDataUri, setAudioDataUri] = useState<string | null>(null);
+  const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
   
   const debouncedInputValue = useDebounce(inputValue, 300);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -131,6 +134,7 @@ export default function Browser() {
     if (isReadingMode) {
       setIsReadingMode(false);
       setReadingContent(null);
+      setAudioDataUri(null);
       return;
     }
     
@@ -164,28 +168,26 @@ export default function Browser() {
       setIsLoading(false);
       return;
     }
+
+    const reloadIframe = () => {
+      if (iframeRef.current) {
+        setIsLoading(true);
+        iframeRef.current.src = 'about:blank';
+        setTimeout(() => {
+          if (iframeRef.current) {
+            iframeRef.current.src = currentUrl;
+          }
+        }, 50);
+      }
+    };
+    
     if (isReadingMode) {
-      handleToggleReadingMode().then(() => {
-        if (iframeRef.current) {
-          setIsLoading(true);
-          iframeRef.current.src = 'about:blank';
-          setTimeout(() => {
-            if (iframeRef.current) {
-              iframeRef.current.src = currentUrl;
-            }
-          }, 50);
-        }
-      });
-    } else if (iframeRef.current) {
-      setIsLoading(true);
-      iframeRef.current.src = 'about:blank';
-      setTimeout(() => {
-        if (iframeRef.current) {
-          iframeRef.current.src = currentUrl;
-        }
-      }, 50);
+      handleToggleReadingMode().then(reloadIframe);
+    } else {
+      reloadIframe();
     }
   }, [currentUrl, isReadingMode, handleToggleReadingMode]);
+
 
   const handleGoBack = useCallback(() => {
     if (currentIndex > 0) {
@@ -292,6 +294,25 @@ export default function Browser() {
       setIsGrouping(false);
     }
   };
+
+  const handleTextToSpeech = async () => {
+    if (!readingContent || !readingContent.summary) return;
+    setIsGeneratingAudio(true);
+    setAudioDataUri(null);
+    try {
+      const { audioDataUri } = await textToSpeech({ text: readingContent.summary });
+      setAudioDataUri(audioDataUri);
+    } catch (error) {
+      console.error('Error generating audio:', error);
+      toast({
+        title: 'Text-to-Speech Error',
+        description: 'Could not generate audio for this summary.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsGeneratingAudio(false);
+    }
+  };
   
   const goHome = () => handleNavigate(HOME_URL);
 
@@ -392,8 +413,22 @@ export default function Browser() {
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div>
-                      <h3 className="text-xl font-semibold mb-2">Summary</h3>
-                      <p className="text-base leading-relaxed text-foreground/90">{readingContent.summary}</p>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-xl font-semibold">Summary</h3>
+                        <Button onClick={handleTextToSpeech} size="sm" variant="outline" disabled={isGeneratingAudio}>
+                          {isGeneratingAudio ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
+                          Read Aloud
+                        </Button>
+                      </div>
+                      {isGeneratingAudio && (
+                        <div className="text-sm text-muted-foreground text-center my-2">Generating audio...</div>
+                      )}
+                      {audioDataUri && (
+                        <audio controls src={audioDataUri} className="w-full mt-2">
+                          Your browser does not support the audio element.
+                        </audio>
+                      )}
+                      <p className="text-base leading-relaxed text-foreground/90 mt-4">{readingContent.summary}</p>
                     </div>
                     {readingContent.keyPoints.length > 0 && (
                       <div>
