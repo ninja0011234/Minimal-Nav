@@ -36,7 +36,7 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
   };
 
   return (
-    <div className="relative flex flex-col items-center justify-center h-full w-full bg-background text-foreground p-8">
+    <div className="relative flex flex-col items-center justify-center h-full w-full bg-background text-foreground p-8 overflow-y-auto">
       <div className="absolute inset-0 z-0">
         <Image
           src="https://placehold.co/1920x1080.png"
@@ -49,10 +49,10 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
       </div>
       <div className="z-10 flex flex-col items-center text-center w-full">
-        {time && <div className="text-8xl font-bold tracking-tighter text-foreground/90 mb-4">{time}</div>}
-        <h1 className="text-2xl text-muted-foreground mb-12">READY PLAYER ONE?</h1>
+        {time && <div className="text-7xl md:text-8xl font-bold tracking-tighter text-foreground/90 mb-4">{time}</div>}
+        <h1 className="text-xl md:text-2xl text-muted-foreground mb-8 md:mb-12">READY PLAYER ONE?</h1>
         
-        <form onSubmit={handleSearch} className="w-full max-w-xl mb-16">
+        <form onSubmit={handleSearch} className="w-full max-w-xl mb-12 md:mb-16">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
@@ -65,7 +65,7 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
           </div>
         </form>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 w-full max-w-5xl">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 md:gap-6 w-full max-w-5xl">
           {initialTabs.map(tab => (
             <Card 
                 key={tab.id}
@@ -99,3 +99,5 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
     </div>
   );
 }
+
+    

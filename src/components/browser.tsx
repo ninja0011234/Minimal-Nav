@@ -102,7 +102,7 @@ export default function Browser() {
     let newUrl = url;
     if (url.includes('google.com') && !url.includes('/search')) {
       newUrl = 'https://www.google.com/search?q=google';
-    } else if (url.includes('youtube.com')) {
+    } else if (url.includes('youtube.com') && !url.includes('/search')) {
       newUrl = `https://www.google.com/search?q=youtube`;
     } else if (url !== HOME_URL && !/^(https?:|file:|about:)/.test(url)) {
       try {
@@ -459,3 +459,5 @@ export default function Browser() {
     </div>
   );
 }
+
+    
