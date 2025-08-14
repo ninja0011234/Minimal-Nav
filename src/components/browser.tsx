@@ -366,7 +366,7 @@ export default function Browser() {
                 </SheetTrigger>
                 <SheetContent side="left" className="p-0 w-80">
                   <SheetHeader>
-                    <SheetTitle className="sr-only">Sidebar</SheetTitle>
+                    <SheetTitle>Sidebar</SheetTitle>
                   </SheetHeader>
                   {sidebarComponent}
                 </SheetContent>
