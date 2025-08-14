@@ -1,0 +1,145 @@
+
+"use client";
+
+import type { Bookmark, Tab, TabGroup } from '@/types';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Bookmark as BookmarkIcon, Layers, Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Input } from './ui/input';
+
+interface BrowserSidebarProps {
+  bookmarks: Bookmark[];
+  onBookmarkClick: (url: string) => void;
+  onRemoveBookmark: (id: string) => void;
+  tabs: Tab[];
+  groupedTabs: TabGroup[];
+  onTabClick: (url: string) => void;
+  onRemoveTab: (id: string) => void;
+  onGroupTabs: () => void;
+  isGrouping: boolean;
+  onAddTab: (url: string, title?: string) => void;
+}
+
+export default function BrowserSidebar({
+  bookmarks,
+  onBookmarkClick,
+  onRemoveBookmark,
+  tabs,
+  groupedTabs,
+  onTabClick,
+  onRemoveTab,
+  onGroupTabs,
+  isGrouping,
+  onAddTab,
+}: BrowserSidebarProps) {
+  const [newTabUrl, setNewTabUrl] = useState('');
+
+  const handleAddTab = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newTabUrl.trim()) {
+      onAddTab(newTabUrl.trim(), newTabUrl.trim());
+      setNewTabUrl('');
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-card">
+      <div className="p-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Layers className="text-primary" />
+          <h1 className="text-xl font-bold">Minimal Nav</h1>
+        </div>
+      </div>
+      <Separator />
+      <ScrollArea className="flex-1">
+        <Accordion type="multiple" defaultValue={['bookmarks', 'tabs']} className="w-full px-4">
+          <AccordionItem value="bookmarks">
+            <AccordionTrigger>
+              <div className="flex items-center gap-2">
+                <BookmarkIcon className="h-5 w-5" /> Bookmarks
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-2">
+                {bookmarks.length > 0 ? (
+                  bookmarks.map(bookmark => (
+                    <div key={bookmark.id} className="flex items-center justify-between gap-2 group p-1 rounded-md hover:bg-accent/10">
+                      <button onClick={() => onBookmarkClick(bookmark.url)} className="text-left truncate flex-1">
+                        <p className="font-medium text-sm truncate">{bookmark.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{bookmark.url}</p>
+                      </button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => onRemoveBookmark(bookmark.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground px-1">No bookmarks yet.</p>
+                )}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="tabs">
+            <AccordionTrigger>
+              <div className="flex items-center gap-2">
+                <Layers className="h-5 w-5" /> Open Tabs
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-3">
+                 <form onSubmit={handleAddTab} className="flex gap-2">
+                  <Input 
+                    value={newTabUrl}
+                    onChange={(e) => setNewTabUrl(e.target.value)}
+                    placeholder="Add new tab URL"
+                    className="h-8 text-sm"
+                  />
+                  <Button type="submit" size="icon" className="h-8 w-8 shrink-0">
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </form>
+
+                {tabs.map(tab => (
+                  <div key={tab.id} className="flex items-center justify-between gap-2 group p-1 rounded-md hover:bg-accent/10">
+                    <button onClick={() => onTabClick(tab.url)} className="text-left truncate flex-1">
+                      <p className="font-medium text-sm truncate">{tab.title}</p>
+                    </button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => onRemoveTab(tab.id)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+
+                <Button onClick={onGroupTabs} disabled={isGrouping} className="w-full mt-2">
+                  {isGrouping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                  Group with AI
+                </Button>
+
+                {groupedTabs.length > 0 && (
+                  <div className="mt-4 space-y-3 pt-3 border-t">
+                    <h4 className="font-semibold">AI-Generated Groups</h4>
+                    {groupedTabs.map((group, index) => (
+                      <div key={index}>
+                        <h5 className="font-semibold text-primary mb-1">{group.name}</h5>
+                        <div className="pl-3 border-l-2 border-primary/20 space-y-1">
+                        {group.tabs.map((tab) => (
+                           <button key={tab.url} onClick={() => onTabClick(tab.url)} className="block text-left w-full p-1 rounded hover:bg-accent/10">
+                            <p className="text-sm truncate">{tab.title}</p>
+                          </button>
+                        ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </ScrollArea>
+    </div>
+  );
+}
