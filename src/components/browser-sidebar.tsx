@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Bookmark as BookmarkIcon, History, Layers, Loader2, Plus, Sparkles, Trash2, X, Home } from 'lucide-react';
 import React, { useState } from 'react';
 import { Input } from './ui/input';
+import { ThemeSwitcher } from './theme-switcher';
 
 interface BrowserSidebarProps {
   bookmarks: Bookmark[];
@@ -62,9 +63,12 @@ export default function BrowserSidebar({
           </div>
           <h1 className="text-xl font-bold font-mono">MINIMAL NAV</h1>
         </div>
-        <Button variant="ghost" size="icon" onClick={onGoHome}>
-          <Home className="h-5 w-5" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <ThemeSwitcher />
+          <Button variant="ghost" size="icon" onClick={onGoHome}>
+            <Home className="h-5 w-5" />
+          </Button>
+        </div>
       </div>
       <Separator />
       <ScrollArea className="flex-1">

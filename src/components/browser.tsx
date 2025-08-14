@@ -94,6 +94,31 @@ export default function Browser() {
       setSuggestions([]);
     }
   }, [debouncedInputValue, currentUrl]);
+  
+  const handleNavigate = useCallback((url: string) => {
+    let newUrl = url;
+    if (url.includes('google.com') && !url.includes('/search')) {
+      newUrl = 'https://www.google.com/search?q=google';
+    } else if (url.includes('youtube.com')) {
+      newUrl = `https://www.google.com/search?q=youtube`;
+    } else if (url !== HOME_URL && !/^(https?:|file:|about:)/.test(url)) {
+      try {
+        new URL(`http://${url}`);
+        if(!url.startsWith('http')) newUrl = `https://${url}`;
+      } catch (_) {
+        newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
+      }
+    }
+    
+    setIsLoading(true);
+    setIsReadingMode(false);
+    const newNavHistory = navHistory.slice(0, currentIndex + 1);
+    newNavHistory.push(newUrl);
+    setNavHistory(newNavHistory);
+    setCurrentIndex(newNavHistory.length - 1);
+    setInputValue(newUrl);
+    setSuggestions([]);
+  }, [currentIndex, navHistory]);
 
   const handleToggleReadingMode = useCallback(async () => {
     if (currentUrl === HOME_URL) {
@@ -132,7 +157,7 @@ export default function Browser() {
     } finally {
       setIsSummarizing(false);
     }
-  }, [currentUrl, isReadingMode, tabs, toast]);
+  }, [currentUrl, isReadingMode, tabs, toast, handleNavigate]);
   
   const handleReload = useCallback(() => {
     if (currentUrl === HOME_URL) {
@@ -151,31 +176,6 @@ export default function Browser() {
       }, 50);
     }
   }, [currentUrl, isReadingMode, handleToggleReadingMode]);
-
-  const handleNavigate = useCallback((url: string) => {
-    let newUrl = url;
-    if (url.includes('google.com') && !url.includes('/search')) {
-      newUrl = 'https://www.google.com/search?q=google';
-    } else if (url.includes('youtube.com')) {
-      newUrl = `https://www.google.com/search?q=youtube`;
-    } else if (url !== HOME_URL && !/^(https?:|file:|about:)/.test(url)) {
-      try {
-        new URL(`http://${url}`);
-        if(!url.startsWith('http')) newUrl = `https://${url}`;
-      } catch (_) {
-        newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
-      }
-    }
-    
-    setIsLoading(true);
-    setIsReadingMode(false);
-    const newNavHistory = navHistory.slice(0, currentIndex + 1);
-    newNavHistory.push(newUrl);
-    setNavHistory(newNavHistory);
-    setCurrentIndex(newNavHistory.length - 1);
-    setInputValue(newUrl);
-    setSuggestions([]);
-  }, [currentIndex, navHistory]);
 
   const handleGoBack = useCallback(() => {
     if (currentIndex > 0) {
