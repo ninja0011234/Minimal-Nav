@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {
-  font-family: 'Menlo', 'Consolas', 'Monaco', 'monospace';
+  font-family: 'Dancing Script', cursive;
 }
 
 @layer base {

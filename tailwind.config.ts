@@ -18,8 +18,8 @@ const config = {
     },
     extend: {
        fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
+        body: ['"Dancing Script"', 'cursive'],
+        headline: ['"Dancing Script"', 'cursive'],
       },
       colors: {
         border: "hsl(var(--border))",

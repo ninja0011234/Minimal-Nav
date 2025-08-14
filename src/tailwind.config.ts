@@ -18,9 +18,9 @@ const config = {
     },
     extend: {
        fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
-        mono: ['"Space Mono"', 'monospace'],
+        body: ['"Dancing Script"', 'cursive'],
+        headline: ['"Dancing Script"', 'cursive'],
+        mono: ['"Dancing Script"', 'cursive'],
       },
       colors: {
         border: "hsl(var(--border))",
