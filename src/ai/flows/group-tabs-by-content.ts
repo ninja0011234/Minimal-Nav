@@ -14,7 +14,7 @@ import {z} from 'genkit';
 const TabSchema = z.object({
   id: z.string().describe('The unique ID of the tab.'),
   title: z.string().describe('The title of the tab.'),
-  url: z.string().url().describe('The URL of the tab.'),
+  url: z.string().describe('The URL of the tab.'),
   content: z.string().describe('The content of the tab, extracted from the webpage.'),
 });
 
