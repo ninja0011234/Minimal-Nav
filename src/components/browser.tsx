@@ -99,6 +99,7 @@ export default function Browser() {
     let newUrl = url;
     if (url !== HOME_URL) {
       try {
+        // Check if it's a valid URL, if not, it's a search
         new URL(url);
       } catch (_) {
         newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
@@ -130,6 +131,47 @@ export default function Browser() {
       setCurrentIndex(prevIndex => prevIndex + 1);
     }
   }, [currentIndex, navHistory.length]);
+
+  const handleToggleReadingMode = useCallback(async () => {
+    if (currentUrl === HOME_URL) {
+       toast({
+        title: "Not available",
+        description: "Reading mode is not available for the home page.",
+      });
+      return;
+    }
+    if (isReadingMode) {
+      setIsReadingMode(false);
+      setReadingContent(null);
+      return;
+    }
+    
+    setIsSummarizing(true);
+    setIsReadingMode(true);
+    try {
+      // In a real browser, we'd have access to the DOM.
+      // Here we simulate it by finding a matching tab's content.
+      const currentTab = tabs.find(t => t.url === currentUrl);
+      const contentToSummarize = currentTab?.content || 'No content available for this page.';
+
+      if (contentToSummarize === 'No content available for this page.') {
+        throw new Error(contentToSummarize);
+      }
+      
+      const result = await summarizeWebPage({ content: contentToSummarize });
+      setReadingContent(result);
+    } catch (error) {
+      console.error('Error summarizing page:', error);
+      toast({
+        title: "Reading Mode Error",
+        description: "Could not summarize this page. It might not be supported.",
+        variant: "destructive"
+      });
+      setReadingContent({ title: 'Error', summary: 'Could not summarize this page.', keyPoints: [] });
+    } finally {
+      setIsSummarizing(false);
+    }
+  }, [currentUrl, isReadingMode, tabs, toast]);
   
   const handleReload = useCallback(() => {
     if (currentUrl === HOME_URL) {
@@ -147,7 +189,7 @@ export default function Browser() {
         }
       }, 50);
     }
-  }, [currentUrl, isReadingMode]);
+  }, [currentUrl, isReadingMode, handleToggleReadingMode]);
 
   useEffect(() => {
     setInputValue(navHistory[currentIndex]);
@@ -230,47 +272,6 @@ export default function Browser() {
       });
     } finally {
       setIsGrouping(false);
-    }
-  };
-  
-  const handleToggleReadingMode = async () => {
-    if (currentUrl === HOME_URL) {
-       toast({
-        title: "Not available",
-        description: "Reading mode is not available for the home page.",
-      });
-      return;
-    }
-    if (isReadingMode) {
-      setIsReadingMode(false);
-      setReadingContent(null);
-      return;
-    }
-    
-    setIsSummarizing(true);
-    setIsReadingMode(true);
-    try {
-      // In a real browser, we'd have access to the DOM.
-      // Here we simulate it by finding a matching tab's content.
-      const currentTab = tabs.find(t => t.url === currentUrl);
-      const contentToSummarize = currentTab?.content || 'No content available for this page.';
-
-      if (contentToSummarize === 'No content available for this page.') {
-        throw new Error(contentToSummarize);
-      }
-      
-      const result = await summarizeWebPage({ content: contentToSummarize });
-      setReadingContent(result);
-    } catch (error) {
-      console.error('Error summarizing page:', error);
-      toast({
-        title: "Reading Mode Error",
-        description: "Could not summarize this page. It might not be supported.",
-        variant: "destructive"
-      });
-      setReadingContent({ title: 'Error', summary: 'Could not summarize this page.', keyPoints: [] });
-    } finally {
-      setIsSummarizing(false);
     }
   };
   
@@ -402,5 +403,3 @@ export default function Browser() {
     </div>
   );
 }
-
-    

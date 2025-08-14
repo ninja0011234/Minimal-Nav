@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -17,7 +18,7 @@ const SuggestSearchTermsInputSchema = z.object({
 export type SuggestSearchTermsInput = z.infer<typeof SuggestSearchTermsInputSchema>;
 
 const SuggestSearchTermsOutputSchema = z.object({
-  suggestions: z.array(z.string()).describe('An array of suggested search terms.'),
+  suggestions: z.array(z.string()).describe('An array of up to 5 suggested search terms.'),
 });
 export type SuggestSearchTermsOutput = z.infer<typeof SuggestSearchTermsOutputSchema>;
 
@@ -29,11 +30,11 @@ const prompt = ai.definePrompt({
   name: 'suggestSearchTermsPrompt',
   input: {schema: SuggestSearchTermsInputSchema},
   output: {schema: SuggestSearchTermsOutputSchema},
-  prompt: `You are an AI assistant that suggests related search terms based on the user's input in the URL bar.
+  prompt: `You are an AI assistant that suggests related search terms based on the user's input in a search bar.
+Provide up to 5 relevant suggestions.
 
-  Input: {{{input}}}
-
-  Suggestions:`,
+Input: {{{input}}}
+`,
 });
 
 const suggestSearchTermsFlow = ai.defineFlow(
