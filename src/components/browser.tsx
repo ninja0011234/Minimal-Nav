@@ -11,7 +11,7 @@ import BrowserSidebar from '@/components/browser-sidebar';
 import BrowserToolbar from '@/components/browser-toolbar';
 import { useToast } from '@/hooks/use-toast';
 import { BookOpen, CheckCircle, Loader2, PanelLeft, Sparkles, XCircle } from 'lucide-react';
-import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { cn } from '@/lib/utils';
@@ -97,9 +97,8 @@ export default function Browser() {
 
   const handleNavigate = (url: string) => {
     let newUrl = url;
-    if (url !== HOME_URL) {
+    if (url !== HOME_URL && !url.startsWith('http')) {
       try {
-        // Check if it's a valid URL, if not, it's a search
         new URL(url);
       } catch (_) {
         newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
@@ -326,7 +325,10 @@ export default function Browser() {
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="p-0 w-80">
-                    {sidebarComponent}
+                  <SheetHeader className="sr-only">
+                    <SheetTitle>Sidebar</SheetTitle>
+                  </SheetHeader>
+                  {sidebarComponent}
                 </SheetContent>
             </Sheet>
           }
@@ -403,3 +405,5 @@ export default function Browser() {
     </div>
   );
 }
+
+    
