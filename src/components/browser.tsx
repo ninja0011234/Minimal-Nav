@@ -95,42 +95,6 @@ export default function Browser() {
     }
   }, [debouncedInputValue, currentUrl]);
 
-  const handleNavigate = (url: string) => {
-    let newUrl = url;
-    if (url !== HOME_URL && !url.startsWith('http')) {
-      try {
-        new URL(url);
-      } catch (_) {
-        newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
-      }
-    }
-    
-    setIsLoading(true);
-    setIsReadingMode(false);
-    const newNavHistory = navHistory.slice(0, currentIndex + 1);
-    newNavHistory.push(newUrl);
-    setNavHistory(newNavHistory);
-    setCurrentIndex(newNavHistory.length - 1);
-    setInputValue(newUrl);
-    setSuggestions([]);
-  };
-
-  const handleGoBack = useCallback(() => {
-    if (currentIndex > 0) {
-      setIsLoading(true);
-      setIsReadingMode(false);
-      setCurrentIndex(prevIndex => prevIndex - 1);
-    }
-  }, [currentIndex]);
-
-  const handleGoForward = useCallback(() => {
-    if (currentIndex < navHistory.length - 1) {
-      setIsLoading(true);
-      setIsReadingMode(false);
-      setCurrentIndex(prevIndex => prevIndex + 1);
-    }
-  }, [currentIndex, navHistory.length]);
-
   const handleToggleReadingMode = useCallback(async () => {
     if (currentUrl === HOME_URL) {
        toast({
@@ -171,7 +135,7 @@ export default function Browser() {
       setIsSummarizing(false);
     }
   }, [currentUrl, isReadingMode, tabs, toast]);
-  
+
   const handleReload = useCallback(() => {
     if (currentUrl === HOME_URL) {
       setIsLoading(false);
@@ -189,6 +153,50 @@ export default function Browser() {
       }, 50);
     }
   }, [currentUrl, isReadingMode, handleToggleReadingMode]);
+
+  const handleNavigate = useCallback((url: string) => {
+    let newUrl = url;
+    
+    // Prevent embedding www.google.com directly
+    if (url.includes('google.com') && !url.includes('/search')) {
+      newUrl = 'https://www.google.com/search?q=google';
+    } else if (url !== HOME_URL && !/^(https?:|file:|about:)/.test(url)) {
+      try {
+        // Check if it's a valid URL structure, even without a protocol
+        new URL(`http://${url}`);
+        // if it doesn't throw, it's likely a valid web address, add protocol
+        if(!url.startsWith('http')) newUrl = `https://${url}`;
+      } catch (_) {
+        // Otherwise, treat it as a search query
+        newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
+      }
+    }
+    
+    setIsLoading(true);
+    setIsReadingMode(false);
+    const newNavHistory = navHistory.slice(0, currentIndex + 1);
+    newNavHistory.push(newUrl);
+    setNavHistory(newNavHistory);
+    setCurrentIndex(newNavHistory.length - 1);
+    setInputValue(newUrl);
+    setSuggestions([]);
+  }, [currentIndex, navHistory]);
+
+  const handleGoBack = useCallback(() => {
+    if (currentIndex > 0) {
+      setIsLoading(true);
+      setIsReadingMode(false);
+      setCurrentIndex(prevIndex => prevIndex - 1);
+    }
+  }, [currentIndex]);
+
+  const handleGoForward = useCallback(() => {
+    if (currentIndex < navHistory.length - 1) {
+      setIsLoading(true);
+      setIsReadingMode(false);
+      setCurrentIndex(prevIndex => prevIndex + 1);
+    }
+  }, [currentIndex, navHistory.length]);
 
   useEffect(() => {
     setInputValue(navHistory[currentIndex]);
@@ -347,7 +355,7 @@ export default function Browser() {
               ref={iframeRef}
               src={currentUrl}
               onLoad={handleIframeLoad}
-              className={cn("h-full w-full border-0", isReadingMode && "hidden")}
+              className={cn("h-full w-full border-0", (isReadingMode || isLoading) && "hidden")}
               title="Browser Content"
               sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
             />
