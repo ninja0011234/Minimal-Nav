@@ -11,6 +11,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const TabSchema = z.object({
+  id: z.string().describe('The unique ID of the tab.'),
   title: z.string().describe('The title of the tab.'),
   url: z.string().url().describe('The URL of the tab.'),
   content: z.string().describe('The content of the tab, extracted from the webpage.'),
@@ -55,11 +56,13 @@ Example output:
     "name": "Technology News",
     "tabs": [
       {
+        "id": "1",
         "title": "TechCrunch",
         "url": "https://techcrunch.com",
         "content": "..."
       },
       {
+        "id": "2",
         "title": "The Verge",
         "url": "https://www.theverge.com",
         "content": "..."
@@ -77,6 +80,9 @@ const groupTabsByContentFlow = ai.defineFlow(
     outputSchema: GroupTabsByContentOutputSchema,
   },
   async input => {
+    if (input.length < 2) {
+      return [];
+    }
     const {output} = await prompt(input);
     return output!;
   }

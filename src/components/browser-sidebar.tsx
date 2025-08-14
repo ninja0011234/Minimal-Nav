@@ -158,7 +158,7 @@ export default function BrowserSidebar({
                 ))}
                 </div>
 
-                <Button onClick={onGroupTabs} disabled={isGrouping} className="w-full mt-2">
+                <Button onClick={onGroupTabs} disabled={isGrouping || tabs.length < 2} className="w-full mt-2">
                   {isGrouping ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                   Group with AI
                 </Button>
@@ -171,7 +171,7 @@ export default function BrowserSidebar({
                         <h5 className="font-semibold text-primary mb-2 px-2 font-mono">{group.name}</h5>
                         <div className="space-y-1">
                         {group.tabs.map((tab) => (
-                           <button key={tab.url} onClick={() => onTabClick(tab.url)} className="w-full text-left p-2 rounded-md hover:bg-accent">
+                           <button key={tab.id} onClick={() => onTabClick(tab.url)} className="w-full text-left p-2 rounded-md hover:bg-accent">
                             <p className="text-sm truncate">{tab.title}</p>
                           </button>
                         ))}

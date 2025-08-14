@@ -157,7 +157,7 @@ export default function Browser() {
     } finally {
       setIsSummarizing(false);
     }
-  }, [currentUrl, isReadingMode, tabs, toast, handleNavigate]);
+  }, [currentUrl, isReadingMode, tabs, toast]);
   
   const handleReload = useCallback(() => {
     if (currentUrl === HOME_URL) {
@@ -165,7 +165,17 @@ export default function Browser() {
       return;
     }
     if (isReadingMode) {
-      handleToggleReadingMode();
+      handleToggleReadingMode().then(() => {
+        if (iframeRef.current) {
+          setIsLoading(true);
+          iframeRef.current.src = 'about:blank';
+          setTimeout(() => {
+            if (iframeRef.current) {
+              iframeRef.current.src = currentUrl;
+            }
+          }, 50);
+        }
+      });
     } else if (iframeRef.current) {
       setIsLoading(true);
       iframeRef.current.src = 'about:blank';
@@ -260,6 +270,13 @@ export default function Browser() {
   };
   
   const handleGroupTabs = async () => {
+    if (tabs.length < 2) {
+      toast({
+        title: "Not enough tabs",
+        description: "You need at least two tabs to use the grouping feature.",
+      });
+      return;
+    }
     setIsGrouping(true);
     try {
       const result = await groupTabsByContent(tabs);
@@ -397,7 +414,7 @@ export default function Browser() {
                  <div className="flex flex-col items-center justify-center h-full">
                   <XCircle className="h-12 w-12 text-destructive" />
                   <p className="mt-4 text-lg text-muted-foreground">Failed to summarize the page.</p>
-                  <Button onClick={handleToggleReadingMode} className="mt-4">Exit Reading Mode</Button>
+                  <Button onClick={() => setIsReadingMode(false)} className="mt-4">Exit Reading Mode</Button>
                 </div>
               )}
             </div>
