@@ -2,7 +2,8 @@
 export interface Bookmark {
   id: string;
   title: string;
-  url: string;
+  url?: string; // Optional for folders
+  children?: Bookmark[]; // For folders
 }
 
 export interface Tab {
@@ -18,7 +19,7 @@ export interface TabGroup {
 }
 
 export interface HistoryItem {
-  id: string;
+  id:string;
   title: string;
   url: string;
   timestamp: number;

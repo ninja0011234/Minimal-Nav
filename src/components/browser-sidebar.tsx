@@ -6,7 +6,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Bookmark as BookmarkIcon, History, Layers, Loader2, Plus, Sparkles, Trash2, X, Home } from 'lucide-react';
+import { Bookmark as BookmarkIcon, Folder, History, Layers, Loader2, Plus, Save, Sparkles, Trash2, X, Home } from 'lucide-react';
 import React, { useState } from 'react';
 import { Input } from './ui/input';
 import { ThemeSwitcher } from './theme-switcher';
@@ -26,7 +26,53 @@ interface BrowserSidebarProps {
   isGrouping: boolean;
   onAddTab: (url: string, title?: string) => void;
   onGoHome: () => void;
+  onSaveTabGroup: (group: TabGroup) => void;
 }
+
+const BookmarkItem: React.FC<{
+  bookmark: Bookmark;
+  onBookmarkClick: (url: string) => void;
+  onRemoveBookmark: (id: string) => void;
+}> = ({ bookmark, onBookmarkClick, onRemoveBookmark }) => {
+  if (bookmark.children) {
+    // It's a folder
+    return (
+      <Accordion type="single" collapsible className="w-full">
+        <AccordionItem value={bookmark.id} className="border-b-0">
+          <AccordionTrigger className="py-2 hover:no-underline hover:bg-accent rounded-md px-2 -ml-2">
+            <div className="flex items-center gap-2">
+              <Folder className="h-5 w-5" />
+              <span className="font-medium text-sm truncate">{bookmark.title}</span>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="pl-4">
+            {bookmark.children.map(child => (
+              <BookmarkItem
+                key={child.id}
+                bookmark={child}
+                onBookmarkClick={onBookmarkClick}
+                onRemoveBookmark={onRemoveBookmark}
+              />
+            ))}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    );
+  }
+
+  // It's a single bookmark
+  return (
+    <div className="flex items-center justify-between gap-2 group p-2 rounded-md hover:bg-accent">
+      <button onClick={() => onBookmarkClick(bookmark.url!)} className="text-left truncate flex-1">
+        <p className="font-medium text-sm truncate">{bookmark.title}</p>
+        <p className="text-xs text-muted-foreground truncate">{bookmark.url}</p>
+      </button>
+      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => onRemoveBookmark(bookmark.id)}>
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+};
 
 export default function BrowserSidebar({
   bookmarks,
@@ -43,6 +89,7 @@ export default function BrowserSidebar({
   isGrouping,
   onAddTab,
   onGoHome,
+  onSaveTabGroup,
 }: BrowserSidebarProps) {
   const [newTabUrl, setNewTabUrl] = useState('');
 
@@ -83,15 +130,12 @@ export default function BrowserSidebar({
               <div className="space-y-1">
                 {bookmarks.length > 0 ? (
                   bookmarks.map(bookmark => (
-                    <div key={bookmark.id} className="flex items-center justify-between gap-2 group p-2 rounded-md hover:bg-accent">
-                      <button onClick={() => onBookmarkClick(bookmark.url)} className="text-left truncate flex-1">
-                        <p className="font-medium text-sm truncate">{bookmark.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">{bookmark.url}</p>
-                      </button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => onRemoveBookmark(bookmark.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    <BookmarkItem
+                      key={bookmark.id}
+                      bookmark={bookmark}
+                      onBookmarkClick={onBookmarkClick}
+                      onRemoveBookmark={onRemoveBookmark}
+                    />
                   ))
                 ) : (
                   <p className="text-sm text-muted-foreground px-2 py-4 text-center">No bookmarks yet.</p>
@@ -168,7 +212,13 @@ export default function BrowserSidebar({
                     <h4 className="font-semibold text-center text-muted-foreground tracking-wider text-sm">AI GROUPS</h4>
                     {groupedTabs.map((group, index) => (
                       <div key={index}>
-                        <h5 className="font-semibold text-primary mb-2 px-2">{group.name}</h5>
+                        <div className="flex justify-between items-center mb-2 px-2">
+                           <h5 className="font-semibold text-primary">{group.name}</h5>
+                           <Button size="sm" variant="outline" onClick={() => onSaveTabGroup(group)}>
+                              <Save className="mr-2 h-4 w-4" />
+                              Save
+                           </Button>
+                        </div>
                         <div className="space-y-1">
                         {group.tabs.map((tab) => (
                            <button key={tab.id} onClick={() => onTabClick(tab.url)} className="w-full text-left p-2 rounded-md hover:bg-accent">

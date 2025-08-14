@@ -100,6 +100,7 @@ export default function Browser() {
   
   const handleNavigate = useCallback((url: string) => {
     let newUrl = url;
+    if (!url) return;
     if (url.includes('google.com') && !url.includes('/search')) {
       newUrl = 'https://www.google.com/search?q=google';
     } else if (url.includes('youtube.com') && !url.includes('/search')) {
@@ -229,23 +230,41 @@ export default function Browser() {
     }
   };
 
-  const addBookmark = () => {
-    if (currentUrl === HOME_URL) {
+  const addBookmark = (url?: string, title?: string) => {
+    const pageUrl = url || currentUrl;
+    if (pageUrl === HOME_URL) {
       toast({ title: "Cannot bookmark the home page." });
       return;
     }
-    const title = iframeRef.current?.contentDocument?.title || currentUrl;
-    if (!bookmarks.find(b => b.url === currentUrl)) {
-      const newBookmark: Bookmark = { id: Date.now().toString(), title, url: currentUrl };
-      setBookmarks(prev => [...prev, newBookmark]);
+    const pageTitle = title || iframeRef.current?.contentDocument?.title || pageUrl;
+    
+    const newBookmark: Bookmark = { id: Date.now().toString(), title: pageTitle, url: pageUrl };
+    
+    const addRecursively = (items: Bookmark[]): Bookmark[] => {
+        // Check if bookmark already exists at this level
+        if (items.some(b => b.url === pageUrl)) {
+            toast({ title: "Bookmark already exists." });
+            return items; 
+        }
+        return [...items, newBookmark];
+    };
+    
+    setBookmarks(prev => addRecursively(prev));
+    if (!url) {
       toast({ title: "Bookmark added!" });
-    } else {
-      toast({ title: "Bookmark already exists." });
     }
   };
 
   const removeBookmark = (id: string) => {
-    setBookmarks(prev => prev.filter(b => b.id !== id));
+    const removeRecursively = (items: Bookmark[]): Bookmark[] => {
+      return items.filter(b => b.id !== id).map(b => {
+        if (b.children) {
+          return { ...b, children: removeRecursively(b.children) };
+        }
+        return b;
+      });
+    };
+    setBookmarks(prev => removeRecursively(prev));
     toast({ title: "Bookmark removed." });
   };
   
@@ -280,6 +299,7 @@ export default function Browser() {
       return;
     }
     setIsGrouping(true);
+    setGroupedTabs([]);
     try {
       const result = await groupTabsByContent(tabs);
       setGroupedTabs(result);
@@ -293,6 +313,34 @@ export default function Browser() {
     } finally {
       setIsGrouping(false);
     }
+  };
+
+  const handleSaveTabGroup = (group: TabGroup) => {
+    const newFolder: Bookmark = {
+      id: Date.now().toString(),
+      title: group.name,
+      children: group.tabs.map(tab => ({
+        id: tab.id,
+        title: tab.title,
+        url: tab.url,
+      })),
+    };
+
+    setBookmarks(prev => {
+      if (prev.find(b => b.title === newFolder.title)) {
+        toast({
+          title: "Bookmark folder already exists",
+          description: `A folder named "${group.name}" is already in your bookmarks.`,
+          variant: "destructive"
+        });
+        return prev;
+      }
+      toast({
+        title: "Tab Group Saved!",
+        description: `Saved ${group.tabs.length} tabs to a new bookmark folder: "${group.name}"`,
+      });
+      return [...prev, newFolder];
+    });
   };
 
   const handleTextToSpeech = async () => {
@@ -332,6 +380,7 @@ export default function Browser() {
       isGrouping={isGrouping}
       onAddTab={addTab}
       onGoHome={goHome}
+      onSaveTabGroup={handleSaveTabGroup}
     />
   );
   
@@ -352,7 +401,7 @@ export default function Browser() {
           onForward={handleGoForward}
           canGoForward={currentIndex < navHistory.length - 1}
           onReload={handleReload}
-          onBookmark={addBookmark}
+          onBookmark={() => addBookmark()}
           onToggleReadingMode={handleToggleReadingMode}
           isReadingMode={isReadingMode}
           suggestions={suggestions}
