@@ -46,7 +46,6 @@ Your task is to analyze the content of each tab and group similar tabs together.
 Return an array of tab groups, where each group has a name and a list of tabs.
 
 Here is the input:
-
 {{{input}}}
 
 Make sure to return a valid JSON object that matches the output schema.
