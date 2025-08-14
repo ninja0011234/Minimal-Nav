@@ -63,14 +63,14 @@ export default function BrowserToolbar({
       <Popover open={suggestions.length > 0 || isAISuggesting}>
         <PopoverAnchor asChild>
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="text"
               value={inputValue}
               onChange={onInputChange}
               onKeyDown={handleKeyDown}
               placeholder="Search Google or type a URL"
-              className="pl-10 text-base"
+              className="pl-11 h-10 text-base rounded-full bg-muted/50 focus:bg-card focus:ring-primary focus:ring-2"
               aria-label="Address and search bar"
             />
           </div>

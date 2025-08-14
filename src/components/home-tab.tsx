@@ -42,14 +42,14 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
           layout="fill"
           objectFit="cover"
           alt="Background"
-          className="opacity-10"
-          data-ai-hint="abstract geometric"
+          className="opacity-5"
+          data-ai-hint="abstract gradient"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/50 to-background"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
       </div>
       <div className="z-10 flex flex-col items-center text-center w-full">
-        {time && <div className="text-8xl font-bold tracking-tight text-foreground/90 mb-6">{time}</div>}
-        <h1 className="text-2xl text-muted-foreground mb-12">Good to see you!</h1>
+        {time && <div className="text-8xl font-bold tracking-tight text-foreground/90 mb-4">{time}</div>}
+        <h1 className="text-2xl text-muted-foreground mb-12">What will you explore today?</h1>
         
         <form onSubmit={handleSearch} className="w-full max-w-xl mb-16">
           <div className="relative">
@@ -59,7 +59,7 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder="Search the web"
-              className="pl-12 pr-4 text-base h-14 rounded-full shadow-lg bg-card/80 backdrop-blur-sm border-2 border-transparent focus:border-primary"
+              className="pl-12 pr-4 text-base h-14 rounded-full shadow-lg bg-background/50 backdrop-blur-sm border-2 border-transparent focus:border-primary"
             />
           </div>
         </form>
@@ -68,14 +68,14 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
           {initialTabs.map(tab => (
             <Card 
                 key={tab.id}
-                className="bg-card/60 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-lg hover:border-primary/20 transition-all"
+                className="bg-background/50 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 ease-in-out hover:-translate-y-1"
             >
                 <button
                 onClick={() => onNavigate(tab.url)}
-                className="w-full p-4 flex flex-col items-center justify-center gap-3 text-center h-28"
+                className="w-full p-4 flex flex-col items-center justify-center gap-3 text-center h-32"
                 >
-                    <div className="bg-primary/10 p-3 rounded-full">
-                        <Globe className="h-5 w-5 text-primary" />
+                    <div className="bg-primary/10 p-4 rounded-xl">
+                        <Globe className="h-6 w-6 text-primary" />
                     </div>
                     <p className="font-semibold text-sm truncate">{tab.title}</p>
                 </button>
