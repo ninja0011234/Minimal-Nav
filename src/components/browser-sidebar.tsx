@@ -34,18 +34,23 @@ const BookmarkItem: React.FC<{
   onBookmarkClick: (url: string) => void;
   onRemoveBookmark: (id: string) => void;
 }> = ({ bookmark, onBookmarkClick, onRemoveBookmark }) => {
+  const handleRemove = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onRemoveBookmark(bookmark.id);
+  }
+
   if (bookmark.children) {
     // It's a folder
     return (
       <Accordion type="single" collapsible className="w-full">
         <AccordionItem value={bookmark.id} className="border-b-0">
           <AccordionTrigger className="py-2 hover:no-underline hover:bg-accent rounded-md px-2 -ml-2">
-            <div className="flex items-center gap-2">
-              <Folder className="h-5 w-5" />
+            <div className="flex items-center gap-2 flex-1 truncate">
+              <Folder className="h-5 w-5 text-primary" />
               <span className="font-medium text-sm truncate">{bookmark.title}</span>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="pl-4">
+          <AccordionContent className="pl-6 space-y-1">
             {bookmark.children.map(child => (
               <BookmarkItem
                 key={child.id}
@@ -54,6 +59,10 @@ const BookmarkItem: React.FC<{
                 onRemoveBookmark={onRemoveBookmark}
               />
             ))}
+             <Button variant="ghost" size="sm" className="mt-2 w-full justify-start text-red-500 hover:text-red-500 hover:bg-red-500/10" onClick={handleRemove}>
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Folder
+            </Button>
           </AccordionContent>
         </AccordionItem>
       </Accordion>
@@ -65,9 +74,8 @@ const BookmarkItem: React.FC<{
     <div className="flex items-center justify-between gap-2 group p-2 rounded-md hover:bg-accent">
       <button onClick={() => onBookmarkClick(bookmark.url!)} className="text-left truncate flex-1">
         <p className="font-medium text-sm truncate">{bookmark.title}</p>
-        <p className="text-xs text-muted-foreground truncate">{bookmark.url}</p>
       </button>
-      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => onRemoveBookmark(bookmark.id)}>
+      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={handleRemove}>
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>
