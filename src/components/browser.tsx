@@ -157,9 +157,11 @@ export default function Browser() {
   const handleNavigate = useCallback((url: string) => {
     let newUrl = url;
     
-    // Prevent embedding www.google.com directly
+    // Prevent embedding certain sites directly
     if (url.includes('google.com') && !url.includes('/search')) {
       newUrl = 'https://www.google.com/search?q=google';
+    } else if (url.includes('youtube.com')) {
+      newUrl = `https://www.google.com/search?q=youtube`;
     } else if (url !== HOME_URL && !/^(https?:|file:|about:)/.test(url)) {
       try {
         // Check if it's a valid URL structure, even without a protocol
@@ -333,8 +335,8 @@ export default function Browser() {
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="p-0 w-80">
-                  <SheetHeader className="sr-only">
-                    <SheetTitle>Sidebar</SheetTitle>
+                  <SheetHeader>
+                    <SheetTitle className="sr-only">Sidebar</SheetTitle>
                   </SheetHeader>
                   {sidebarComponent}
                 </SheetContent>
@@ -413,5 +415,3 @@ export default function Browser() {
     </div>
   );
 }
-
-    
