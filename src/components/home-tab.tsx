@@ -8,12 +8,47 @@ import { Search, Globe, Film } from 'lucide-react';
 import Image from 'next/image';
 import { Card } from './ui/card';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 interface HomeTabProps {
   onSearch: (query: string) => void;
   onNavigate: (url: string) => void;
   initialTabs: { id: string; title: string; url: string; }[];
 }
+
+const TiltCard: React.FC<React.ComponentProps<typeof Card>> = ({ className, children, ...props }) => {
+  const cardRef = React.useRef<HTMLDivElement>(null);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cardRef.current) return;
+    const { left, top, width, height } = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - left - width / 2;
+    const y = e.clientY - top - height / 2;
+    const rotateY = (x / width) * 20;
+    const rotateX = -(y / height) * 20;
+    cardRef.current.style.setProperty('--rotate-x', `${rotateX}deg`);
+    cardRef.current.style.setProperty('--rotate-y', `${rotateY}deg`);
+  };
+
+  const handleMouseLeave = () => {
+    if (!cardRef.current) return;
+    cardRef.current.style.setProperty('--rotate-x', '0deg');
+    cardRef.current.style.setProperty('--rotate-y', '0deg');
+  };
+
+  return (
+    <Card
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className={cn("tilt-card bg-background/50 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-xl hover:shadow-primary/20 hover:border-primary/30 transition-all duration-300 ease-in-out", className)}
+      {...props}
+    >
+      {children}
+    </Card>
+  );
+};
+
 
 export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabProps) {
   const [searchValue, setSearchValue] = React.useState('');
@@ -67,9 +102,8 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 md:gap-6 w-full max-w-5xl">
           {initialTabs.map(tab => (
-            <Card 
+            <TiltCard 
                 key={tab.id}
-                className="bg-background/50 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-xl hover:shadow-primary/20 hover:border-primary/30 transition-all duration-300 ease-in-out hover:-translate-y-1"
             >
                 <button
                 onClick={() => onNavigate(tab.url)}
@@ -80,9 +114,9 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
                     </div>
                     <p className="font-semibold text-sm truncate">{tab.title}</p>
                 </button>
-            </Card>
+            </TiltCard>
           ))}
-           <Card className="bg-background/50 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-xl hover:shadow-primary/20 hover:border-primary/30 transition-all duration-300 ease-in-out hover:-translate-y-1">
+           <TiltCard>
              <Link
                 href="/video-studio"
                 target="_blank"
@@ -93,11 +127,9 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
                 </div>
                 <p className="font-semibold text-sm truncate">Video Studio</p>
               </Link>
-          </Card>
+          </TiltCard>
         </div>
       </div>
     </div>
   );
 }
-
-    
