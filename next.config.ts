@@ -18,6 +18,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb',
+      serverActions: {
+        maxDuration: 120, // 2 minutes
+      },
+    },
+  },
 };
 
 export default nextConfig;

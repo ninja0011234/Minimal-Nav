@@ -4,9 +4,10 @@
 import React from 'react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { Search, Globe } from 'lucide-react';
+import { Search, Globe, Film } from 'lucide-react';
 import Image from 'next/image';
 import { Card } from './ui/card';
+import Link from 'next/link';
 
 interface HomeTabProps {
   onSearch: (query: string) => void;
@@ -48,8 +49,8 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
       </div>
       <div className="z-10 flex flex-col items-center text-center w-full">
-        {time && <div className="text-8xl font-bold tracking-tighter text-foreground/90 mb-4 font-mono">{time}</div>}
-        <h1 className="text-2xl text-muted-foreground mb-12 font-mono">READY PLAYER ONE?</h1>
+        {time && <div className="text-8xl font-bold tracking-tighter text-foreground/90 mb-4">{time}</div>}
+        <h1 className="text-2xl text-muted-foreground mb-12">READY PLAYER ONE?</h1>
         
         <form onSubmit={handleSearch} className="w-full max-w-xl mb-16">
           <div className="relative">
@@ -64,7 +65,7 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
           </div>
         </form>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 w-full max-w-4xl">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 w-full max-w-5xl">
           {initialTabs.map(tab => (
             <Card 
                 key={tab.id}
@@ -77,10 +78,22 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
                     <div className="bg-primary/10 p-4 rounded-xl">
                         <Globe className="h-6 w-6 text-primary" />
                     </div>
-                    <p className="font-semibold text-sm truncate font-mono">{tab.title}</p>
+                    <p className="font-semibold text-sm truncate">{tab.title}</p>
                 </button>
             </Card>
           ))}
+           <Card className="bg-background/50 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-xl hover:shadow-primary/20 hover:border-primary/30 transition-all duration-300 ease-in-out hover:-translate-y-1">
+             <Link
+                href="/video-studio"
+                target="_blank"
+                className="w-full p-4 flex flex-col items-center justify-center gap-3 text-center h-32"
+              >
+                <div className="bg-primary/10 p-4 rounded-xl">
+                  <Film className="h-6 w-6 text-primary" />
+                </div>
+                <p className="font-semibold text-sm truncate">Video Studio</p>
+              </Link>
+          </Card>
         </div>
       </div>
     </div>
