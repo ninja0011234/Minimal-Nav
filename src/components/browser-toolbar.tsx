@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
-import { ArrowLeft, ArrowRight, Bookmark, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, BookOpen, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
 import React from 'react';
 
 interface BrowserToolbarProps {
@@ -17,6 +17,8 @@ interface BrowserToolbarProps {
   canGoForward: boolean;
   onReload: () => void;
   onBookmark: () => void;
+  onToggleReadingMode: () => void;
+  isReadingMode: boolean;
   suggestions: string[];
   isAISuggesting: boolean;
   mobileSidebar?: React.ReactNode;
@@ -32,6 +34,8 @@ export default function BrowserToolbar({
   canGoForward,
   onReload,
   onBookmark,
+  onToggleReadingMode,
+  isReadingMode,
   suggestions,
   isAISuggesting,
   mobileSidebar,
@@ -93,6 +97,9 @@ export default function BrowserToolbar({
         </PopoverContent>
       </Popover>
 
+      <Button variant={isReadingMode ? "secondary" : "ghost"} size="icon" onClick={onToggleReadingMode} aria-label="Toggle Reading Mode">
+        <BookOpen className="h-5 w-5" />
+      </Button>
       <Button variant="ghost" size="icon" onClick={onBookmark} aria-label="Bookmark this page">
         <Bookmark className="h-5 w-5" />
       </Button>

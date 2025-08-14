@@ -1,12 +1,12 @@
 
 "use client";
 
-import type { Bookmark, Tab, TabGroup } from '@/types';
+import type { Bookmark, HistoryItem, Tab, TabGroup } from '@/types';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Bookmark as BookmarkIcon, Layers, Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Bookmark as BookmarkIcon, History, Layers, Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { Input } from './ui/input';
 
@@ -14,6 +14,9 @@ interface BrowserSidebarProps {
   bookmarks: Bookmark[];
   onBookmarkClick: (url: string) => void;
   onRemoveBookmark: (id: string) => void;
+  history: HistoryItem[];
+  onHistoryClick: (url: string) => void;
+  onRemoveHistoryItem: (id: string) => void;
   tabs: Tab[];
   groupedTabs: TabGroup[];
   onTabClick: (url: string) => void;
@@ -27,6 +30,9 @@ export default function BrowserSidebar({
   bookmarks,
   onBookmarkClick,
   onRemoveBookmark,
+  history,
+  onHistoryClick,
+  onRemoveHistoryItem,
   tabs,
   groupedTabs,
   onTabClick,
@@ -55,7 +61,7 @@ export default function BrowserSidebar({
       </div>
       <Separator />
       <ScrollArea className="flex-1">
-        <Accordion type="multiple" defaultValue={['bookmarks', 'tabs']} className="w-full px-4">
+        <Accordion type="multiple" defaultValue={['bookmarks', 'tabs', 'history']} className="w-full px-4">
           <AccordionItem value="bookmarks">
             <AccordionTrigger>
               <div className="flex items-center gap-2">
@@ -78,6 +84,32 @@ export default function BrowserSidebar({
                   ))
                 ) : (
                   <p className="text-sm text-muted-foreground px-1">No bookmarks yet.</p>
+                )}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="history">
+            <AccordionTrigger>
+              <div className="flex items-center gap-2">
+                <History className="h-5 w-5" /> History
+              </div>
+            </AccordionTrigger>
+            <AccordionContent>
+              <div className="space-y-2">
+                {history.length > 0 ? (
+                  history.map(item => (
+                    <div key={item.id} className="flex items-center justify-between gap-2 group p-1 rounded-md hover:bg-accent/10">
+                      <button onClick={() => onHistoryClick(item.url)} className="text-left truncate flex-1">
+                        <p className="font-medium text-sm truncate">{item.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{new Date(item.timestamp).toLocaleString()}</p>
+                      </button>
+                       <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => onRemoveHistoryItem(item.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground px-1">No history yet.</p>
                 )}
               </div>
             </AccordionContent>

@@ -4,14 +4,17 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { groupTabsByContent } from '@/ai/flows/group-tabs-by-content';
 import { suggestSearchTerms } from '@/ai/flows/suggest-search-terms';
+import { summarizeWebPage, type SummarizeWebPageOutput } from '@/ai/flows/summarize-web-page';
 import { useDebounce } from '@/hooks/use-debounce';
-import type { Bookmark, Tab, TabGroup } from '@/types';
+import type { Bookmark, HistoryItem, Tab, TabGroup } from '@/types';
 import BrowserSidebar from '@/components/browser-sidebar';
 import BrowserToolbar from '@/components/browser-toolbar';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, PanelLeft } from 'lucide-react';
+import { BookOpen, CheckCircle, Loader2, PanelLeft, Sparkles, XCircle } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { Button } from './ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { cn } from '@/lib/utils';
 
 const initialTabs: Tab[] = [
   { id: '1', title: 'Next.js Documentation', url: 'https://nextjs.org/docs', content: 'Next.js gives you the best developer experience with all the features you need for production: hybrid static & server rendering, TypeScript support, smart bundling, route pre-fetching, and more. No config needed.' },
@@ -21,31 +24,35 @@ const initialTabs: Tab[] = [
 ];
 
 export default function Browser() {
-  const [history, setHistory] = useState<string[]>(['https://www.google.com/webhp?igu=1']);
+  const [navHistory, setNavHistory] = useState<string[]>(['https://www.google.com/webhp?igu=1']);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [inputValue, setInputValue] = useState(history[currentIndex]);
+  const [inputValue, setInputValue] = useState(navHistory[currentIndex]);
   const [isLoading, setIsLoading] = useState(true);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
   const [tabs, setTabs] = useState<Tab[]>(initialTabs);
   const [groupedTabs, setGroupedTabs] = useState<TabGroup[]>([]);
   const [isGrouping, setIsGrouping] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isAISuggesting, setIsAISuggesting] = useState(false);
+  const [isReadingMode, setIsReadingMode] = useState(false);
+  const [readingContent, setReadingContent] = useState<SummarizeWebPageOutput | null>(null);
+  const [isSummarizing, setIsSummarizing] = useState(false);
   
   const debouncedInputValue = useDebounce(inputValue, 300);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const { toast } = useToast();
 
-  const currentUrl = history[currentIndex];
+  const currentUrl = navHistory[currentIndex];
 
   useEffect(() => {
     try {
       const storedBookmarks = localStorage.getItem('minimal-nav-bookmarks');
-      if (storedBookmarks) {
-        setBookmarks(JSON.parse(storedBookmarks));
-      }
+      if (storedBookmarks) setBookmarks(JSON.parse(storedBookmarks));
+      const storedHistory = localStorage.getItem('minimal-nav-history');
+      if (storedHistory) setHistory(JSON.parse(storedHistory));
     } catch (error) {
-      console.error("Failed to load bookmarks from localStorage", error);
+      console.error("Failed to load from localStorage", error);
     }
   }, []);
 
@@ -56,6 +63,14 @@ export default function Browser() {
       console.error("Failed to save bookmarks to localStorage", error);
     }
   }, [bookmarks]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('minimal-nav-history', JSON.stringify(history));
+    } catch (error) {
+      console.error("Failed to save history to localStorage", error);
+    }
+  }, [history]);
 
   useEffect(() => {
     if (debouncedInputValue && debouncedInputValue !== currentUrl) {
@@ -80,17 +95,17 @@ export default function Browser() {
   const handleNavigate = (url: string) => {
     let newUrl = url;
     try {
-      // Check if it's a valid URL, otherwise treat as a search query
       new URL(url);
     } catch (_) {
       newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
     }
     
     setIsLoading(true);
-    const newHistory = history.slice(0, currentIndex + 1);
-    newHistory.push(newUrl);
-    setHistory(newHistory);
-    setCurrentIndex(newHistory.length - 1);
+    setIsReadingMode(false);
+    const newNavHistory = navHistory.slice(0, currentIndex + 1);
+    newNavHistory.push(newUrl);
+    setNavHistory(newNavHistory);
+    setCurrentIndex(newNavHistory.length - 1);
     setInputValue(newUrl);
     setSuggestions([]);
   };
@@ -98,19 +113,23 @@ export default function Browser() {
   const handleGoBack = useCallback(() => {
     if (currentIndex > 0) {
       setIsLoading(true);
+      setIsReadingMode(false);
       setCurrentIndex(prevIndex => prevIndex - 1);
     }
   }, [currentIndex]);
 
   const handleGoForward = useCallback(() => {
-    if (currentIndex < history.length - 1) {
+    if (currentIndex < navHistory.length - 1) {
       setIsLoading(true);
+      setIsReadingMode(false);
       setCurrentIndex(prevIndex => prevIndex + 1);
     }
-  }, [currentIndex, history.length]);
+  }, [currentIndex, navHistory.length]);
   
   const handleReload = useCallback(() => {
-    if (iframeRef.current) {
+    if (isReadingMode) {
+      handleToggleReadingMode();
+    } else if (iframeRef.current) {
       setIsLoading(true);
       iframeRef.current.src = 'about:blank';
       setTimeout(() => {
@@ -119,19 +138,24 @@ export default function Browser() {
         }
       }, 50);
     }
-  }, [currentUrl]);
+  }, [currentUrl, isReadingMode]);
 
   useEffect(() => {
-    setInputValue(history[currentIndex]);
-  }, [history, currentIndex]);
+    setInputValue(navHistory[currentIndex]);
+  }, [navHistory, currentIndex]);
   
   const handleIframeLoad = () => {
     setIsLoading(false);
     try {
       const title = iframeRef.current?.contentDocument?.title || 'Untitled';
-      const newTab: Tab = { id: Date.now().toString(), title, url: currentUrl, content: '' };
-      if(!tabs.find(t => t.url === newTab.url)) {
-        // Only add if not already in tabs to avoid duplicates on reload
+      const url = iframeRef.current?.contentWindow?.location.href || currentUrl;
+      
+      if (url === 'about:blank' || url.startsWith('https://www.google.com/search')) return;
+
+      const newHistoryItem: HistoryItem = { id: Date.now().toString(), title, url, timestamp: Date.now() };
+      // Prevent duplicates from reloads
+      if (!history.find(h => h.url === newHistoryItem.url && (Date.now() - h.timestamp) < 5000)) {
+        setHistory(prev => [newHistoryItem, ...prev].slice(0, 100)); // Keep last 100
       }
     } catch (e) {
       console.warn("Could not access iframe content document. This is expected for cross-origin domains.");
@@ -153,6 +177,11 @@ export default function Browser() {
     setBookmarks(prev => prev.filter(b => b.id !== id));
     toast({ title: "Bookmark removed." });
   };
+  
+  const removeHistoryItem = (id: string) => {
+    setHistory(prev => prev.filter(h => h.id !== id));
+    toast({ title: "History item removed." });
+  }
 
   const addTab = (url: string, title?: string) => {
     const newTab: Tab = {
@@ -164,6 +193,7 @@ export default function Browser() {
     if (!tabs.find(t => t.url === url)) {
       setTabs(prev => [...prev, newTab]);
     }
+    handleNavigate(url);
   };
 
   const removeTab = (id: string) => {
@@ -186,12 +216,49 @@ export default function Browser() {
       setIsGrouping(false);
     }
   };
+  
+  const handleToggleReadingMode = async () => {
+    if (isReadingMode) {
+      setIsReadingMode(false);
+      setReadingContent(null);
+      return;
+    }
+    
+    setIsSummarizing(true);
+    setIsReadingMode(true);
+    try {
+      // In a real browser, we'd have access to the DOM.
+      // Here we simulate it by finding a matching tab's content.
+      const currentTab = tabs.find(t => t.url === currentUrl);
+      const contentToSummarize = currentTab?.content || 'No content available for this page.';
+
+      if (contentToSummarize === 'No content available for this page.') {
+        throw new Error(contentToSummarize);
+      }
+      
+      const result = await summarizeWebPage({ content: contentToSummarize });
+      setReadingContent(result);
+    } catch (error) {
+      console.error('Error summarizing page:', error);
+      toast({
+        title: "Reading Mode Error",
+        description: "Could not summarize this page. It might not be supported.",
+        variant: "destructive"
+      });
+      setReadingContent({ title: 'Error', summary: 'Could not summarize this page.', keyPoints: [] });
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
 
   const sidebarComponent = (
     <BrowserSidebar
       bookmarks={bookmarks}
       onBookmarkClick={handleNavigate}
       onRemoveBookmark={removeBookmark}
+      history={history}
+      onHistoryClick={handleNavigate}
+      onRemoveHistoryItem={removeHistoryItem}
       tabs={tabs}
       groupedTabs={groupedTabs}
       onTabClick={handleNavigate}
@@ -215,9 +282,11 @@ export default function Browser() {
           onBack={handleGoBack}
           canGoBack={currentIndex > 0}
           onForward={handleGoForward}
-          canGoForward={currentIndex < history.length - 1}
+          canGoForward={currentIndex < navHistory.length - 1}
           onReload={handleReload}
           onBookmark={addBookmark}
+          onToggleReadingMode={handleToggleReadingMode}
+          isReadingMode={isReadingMode}
           suggestions={suggestions}
           isAISuggesting={isAISuggesting}
           mobileSidebar={
@@ -234,19 +303,68 @@ export default function Browser() {
           }
         />
         <div className="flex-1 relative bg-muted/20">
-          {isLoading && (
+          {(isLoading && !isReadingMode) && (
             <div className="absolute inset-0 flex items-center justify-center bg-background z-10">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           )}
+          
           <iframe
             ref={iframeRef}
             src={currentUrl}
             onLoad={handleIframeLoad}
-            className="h-full w-full border-0"
+            className={cn("h-full w-full border-0", isReadingMode && "hidden")}
             title="Browser Content"
             sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
           />
+
+          {isReadingMode && (
+            <div className="h-full w-full bg-background p-4 sm:p-8 overflow-y-auto">
+              {isSummarizing ? (
+                <div className="flex flex-col items-center justify-center h-full">
+                  <Sparkles className="h-12 w-12 text-primary animate-pulse" />
+                  <p className="mt-4 text-lg text-muted-foreground">AI is summarizing the page...</p>
+                </div>
+              ) : readingContent ? (
+                <Card className="max-w-4xl mx-auto">
+                  <CardHeader>
+                    <CardTitle className="flex items-start gap-3">
+                      <BookOpen className="h-8 w-8 text-primary mt-1" />
+                      <div>
+                        <span className="text-sm font-normal text-muted-foreground">Reading Mode</span>
+                        <p className="text-2xl sm:text-3xl">{readingContent.title}</p>
+                      </div>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">Summary</h3>
+                      <p className="text-base leading-relaxed text-foreground/90">{readingContent.summary}</p>
+                    </div>
+                    {readingContent.keyPoints.length > 0 && (
+                      <div>
+                        <h3 className="text-xl font-semibold mb-3">Key Points</h3>
+                        <ul className="space-y-2">
+                          {readingContent.keyPoints.map((point, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                 <div className="flex flex-col items-center justify-center h-full">
+                  <XCircle className="h-12 w-12 text-destructive" />
+                  <p className="mt-4 text-lg text-muted-foreground">Failed to summarize the page.</p>
+                  <Button onClick={handleToggleReadingMode} className="mt-4">Exit Reading Mode</Button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </main>
     </div>

@@ -15,3 +15,10 @@ export interface TabGroup {
   name: string;
   tabs: Tab[];
 }
+
+export interface HistoryItem {
+  id: string;
+  title: string;
+  url: string;
+  timestamp: number;
+}
