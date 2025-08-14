@@ -1,0 +1,9 @@
+{
+  "appId": "com.minimalnav.app",
+  "appName": "Minimal Nav",
+  "webDir": "out",
+  "server": {
+    "androidScheme": "https",
+    "url": "http://localhost:9002"
+  }
+}
