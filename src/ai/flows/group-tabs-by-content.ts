@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file defines a Genkit flow to group browser tabs based on content similarity.
@@ -46,7 +47,7 @@ Return an array of tab groups, where each group has a name and a list of tabs.
 
 Here is the input:
 
-{{JSON.stringify input}}
+{{{input}}}
 
 Make sure to return a valid JSON object that matches the output schema.
 
