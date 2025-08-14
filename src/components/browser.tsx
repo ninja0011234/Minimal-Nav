@@ -112,8 +112,6 @@ export default function Browser() {
     setIsSummarizing(true);
     setIsReadingMode(true);
     try {
-      // In a real browser, we'd have access to the DOM.
-      // Here we simulate it by finding a matching tab's content.
       const currentTab = tabs.find(t => t.url === currentUrl);
       const contentToSummarize = currentTab?.content || 'No content available for this page.';
 
@@ -135,7 +133,7 @@ export default function Browser() {
       setIsSummarizing(false);
     }
   }, [currentUrl, isReadingMode, tabs, toast]);
-
+  
   const handleReload = useCallback(() => {
     if (currentUrl === HOME_URL) {
       setIsLoading(false);
@@ -156,20 +154,15 @@ export default function Browser() {
 
   const handleNavigate = useCallback((url: string) => {
     let newUrl = url;
-    
-    // Prevent embedding certain sites directly
     if (url.includes('google.com') && !url.includes('/search')) {
       newUrl = 'https://www.google.com/search?q=google';
     } else if (url.includes('youtube.com')) {
       newUrl = `https://www.google.com/search?q=youtube`;
     } else if (url !== HOME_URL && !/^(https?:|file:|about:)/.test(url)) {
       try {
-        // Check if it's a valid URL structure, even without a protocol
         new URL(`http://${url}`);
-        // if it doesn't throw, it's likely a valid web address, add protocol
         if(!url.startsWith('http')) newUrl = `https://${url}`;
       } catch (_) {
-        // Otherwise, treat it as a search query
         newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
       }
     }
@@ -216,9 +209,8 @@ export default function Browser() {
       if (url === 'about:blank' || url.startsWith('https://www.google.com/search') || url === HOME_URL) return;
 
       const newHistoryItem: HistoryItem = { id: Date.now().toString(), title, url, timestamp: Date.now() };
-      // Prevent duplicates from reloads
       if (!history.find(h => h.url === newHistoryItem.url && (Date.now() - h.timestamp) < 5000)) {
-        setHistory(prev => [newHistoryItem, ...prev].slice(0, 100)); // Keep last 100
+        setHistory(prev => [newHistoryItem, ...prev].slice(0, 100));
       }
     } catch (e) {
       console.warn("Could not access iframe content document. This is expected for cross-origin domains.");
