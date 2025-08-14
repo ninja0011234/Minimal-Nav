@@ -60,7 +60,7 @@ export default function BrowserSidebar({
           <div className="p-2 bg-primary/10 rounded-lg">
             <Layers className="text-primary" />
           </div>
-          <h1 className="text-xl font-bold">Minimal Nav</h1>
+          <h1 className="text-xl font-bold font-mono">MINIMAL NAV</h1>
         </div>
         <Button variant="ghost" size="icon" onClick={onGoHome}>
           <Home className="h-5 w-5" />
@@ -70,7 +70,7 @@ export default function BrowserSidebar({
       <ScrollArea className="flex-1">
         <Accordion type="multiple" defaultValue={['bookmarks', 'tabs', 'history']} className="w-full px-4">
           <AccordionItem value="bookmarks" className="border-b-0">
-            <AccordionTrigger>
+            <AccordionTrigger className="font-mono">
               <div className="flex items-center gap-2">
                 <BookmarkIcon className="h-5 w-5" /> Bookmarks
               </div>
@@ -96,7 +96,7 @@ export default function BrowserSidebar({
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="history" className="border-b-0">
-            <AccordionTrigger>
+            <AccordionTrigger className="font-mono">
               <div className="flex items-center gap-2">
                 <History className="h-5 w-5" /> History
               </div>
@@ -122,7 +122,7 @@ export default function BrowserSidebar({
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="tabs" className="border-b-0">
-            <AccordionTrigger>
+            <AccordionTrigger className="font-mono">
               <div className="flex items-center gap-2">
                 <Layers className="h-5 w-5" /> Open Tabs
               </div>
@@ -161,10 +161,10 @@ export default function BrowserSidebar({
 
                 {groupedTabs.length > 0 && (
                   <div className="mt-4 space-y-3 pt-3 border-t">
-                    <h4 className="font-semibold text-center text-muted-foreground tracking-wider text-sm">AI Groups</h4>
+                    <h4 className="font-semibold text-center text-muted-foreground tracking-wider text-sm font-mono">AI GROUPS</h4>
                     {groupedTabs.map((group, index) => (
                       <div key={index}>
-                        <h5 className="font-semibold text-primary mb-2 px-2">{group.name}</h5>
+                        <h5 className="font-semibold text-primary mb-2 px-2 font-mono">{group.name}</h5>
                         <div className="space-y-1">
                         {group.tabs.map((tab) => (
                            <button key={tab.url} onClick={() => onTabClick(tab.url)} className="w-full text-left p-2 rounded-md hover:bg-accent">

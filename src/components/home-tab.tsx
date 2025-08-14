@@ -42,14 +42,14 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
           layout="fill"
           objectFit="cover"
           alt="Background"
-          className="opacity-5"
-          data-ai-hint="abstract gradient"
+          className="opacity-10"
+          data-ai-hint="neon grid"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
       </div>
       <div className="z-10 flex flex-col items-center text-center w-full">
-        {time && <div className="text-8xl font-bold tracking-tight text-foreground/90 mb-4">{time}</div>}
-        <h1 className="text-2xl text-muted-foreground mb-12">What will you explore today?</h1>
+        {time && <div className="text-8xl font-bold tracking-tighter text-foreground/90 mb-4 font-mono">{time}</div>}
+        <h1 className="text-2xl text-muted-foreground mb-12 font-mono">READY PLAYER ONE?</h1>
         
         <form onSubmit={handleSearch} className="w-full max-w-xl mb-16">
           <div className="relative">
@@ -59,7 +59,7 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder="Search the web"
-              className="pl-12 pr-4 text-base h-14 rounded-full shadow-lg bg-background/50 backdrop-blur-sm border-2 border-transparent focus:border-primary"
+              className="pl-12 pr-4 text-base h-14 rounded-full shadow-lg bg-background/50 backdrop-blur-sm border-2 border-primary/20 focus:border-primary"
             />
           </div>
         </form>
@@ -68,7 +68,7 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
           {initialTabs.map(tab => (
             <Card 
                 key={tab.id}
-                className="bg-background/50 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 ease-in-out hover:-translate-y-1"
+                className="bg-background/50 backdrop-blur-sm border-border/20 shadow-sm hover:shadow-xl hover:shadow-primary/20 hover:border-primary/30 transition-all duration-300 ease-in-out hover:-translate-y-1"
             >
                 <button
                 onClick={() => onNavigate(tab.url)}
@@ -77,7 +77,7 @@ export default function HomeTab({ onSearch, onNavigate, initialTabs }: HomeTabPr
                     <div className="bg-primary/10 p-4 rounded-xl">
                         <Globe className="h-6 w-6 text-primary" />
                     </div>
-                    <p className="font-semibold text-sm truncate">{tab.title}</p>
+                    <p className="font-semibold text-sm truncate font-mono">{tab.title}</p>
                 </button>
             </Card>
           ))}
