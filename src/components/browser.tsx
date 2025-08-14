@@ -15,16 +15,19 @@ import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { cn } from '@/lib/utils';
+import HomeTab from './home-tab';
 
 const initialTabs: Tab[] = [
-  { id: '1', title: 'Next.js Documentation', url: 'https://nextjs.org/docs', content: 'Next.js gives you the best developer experience with all the features you need for production: hybrid static & server rendering, TypeScript support, smart bundling, route pre-fetching, and more. No config needed.' },
-  { id: '2', title: 'React Documentation', url: 'https://react.dev', content: 'React is the library for web and native user interfaces. Build user interfaces out of individual pieces called components written in JavaScript.' },
+  { id: '1', title: 'Next.js', url: 'https://nextjs.org/docs', content: 'Next.js gives you the best developer experience with all the features you need for production: hybrid static & server rendering, TypeScript support, smart bundling, route pre-fetching, and more. No config needed.' },
+  { id: '2', title: 'React', url: 'https://react.dev', content: 'React is the library for web and native user interfaces. Build user interfaces out of individual pieces called components written in JavaScript.' },
   { id: '3', title: 'Tailwind CSS', url: 'https://tailwindcss.com', content: 'A utility-first CSS framework packed with classes like flex, pt-4, text-center and rotate-90 that can be composed to build any design, directly in your markup.' },
   { id: '4', title: 'Vercel', url: 'https://vercel.com', content: 'Vercel is the platform for frontend developers, providing the speed and reliability innovators need to create at the moment of inspiration.'}
 ];
 
+const HOME_URL = 'minimal-nav:home';
+
 export default function Browser() {
-  const [navHistory, setNavHistory] = useState<string[]>(['https://www.google.com/webhp?igu=1']);
+  const [navHistory, setNavHistory] = useState<string[]>([HOME_URL]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [inputValue, setInputValue] = useState(navHistory[currentIndex]);
   const [isLoading, setIsLoading] = useState(true);
@@ -73,7 +76,7 @@ export default function Browser() {
   }, [history]);
 
   useEffect(() => {
-    if (debouncedInputValue && debouncedInputValue !== currentUrl) {
+    if (debouncedInputValue && debouncedInputValue !== currentUrl && debouncedInputValue !== HOME_URL) {
       const fetchSuggestions = async () => {
         setIsAISuggesting(true);
         try {
@@ -94,10 +97,12 @@ export default function Browser() {
 
   const handleNavigate = (url: string) => {
     let newUrl = url;
-    try {
-      new URL(url);
-    } catch (_) {
-      newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
+    if (url !== HOME_URL) {
+      try {
+        new URL(url);
+      } catch (_) {
+        newUrl = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
+      }
     }
     
     setIsLoading(true);
@@ -127,6 +132,10 @@ export default function Browser() {
   }, [currentIndex, navHistory.length]);
   
   const handleReload = useCallback(() => {
+    if (currentUrl === HOME_URL) {
+      setIsLoading(false);
+      return;
+    }
     if (isReadingMode) {
       handleToggleReadingMode();
     } else if (iframeRef.current) {
@@ -142,6 +151,9 @@ export default function Browser() {
 
   useEffect(() => {
     setInputValue(navHistory[currentIndex]);
+    if (navHistory[currentIndex] === HOME_URL) {
+      setIsLoading(false);
+    }
   }, [navHistory, currentIndex]);
   
   const handleIframeLoad = () => {
@@ -150,7 +162,7 @@ export default function Browser() {
       const title = iframeRef.current?.contentDocument?.title || 'Untitled';
       const url = iframeRef.current?.contentWindow?.location.href || currentUrl;
       
-      if (url === 'about:blank' || url.startsWith('https://www.google.com/search')) return;
+      if (url === 'about:blank' || url.startsWith('https://www.google.com/search') || url === HOME_URL) return;
 
       const newHistoryItem: HistoryItem = { id: Date.now().toString(), title, url, timestamp: Date.now() };
       // Prevent duplicates from reloads
@@ -163,6 +175,10 @@ export default function Browser() {
   };
 
   const addBookmark = () => {
+    if (currentUrl === HOME_URL) {
+      toast({ title: "Cannot bookmark the home page." });
+      return;
+    }
     const title = iframeRef.current?.contentDocument?.title || currentUrl;
     if (!bookmarks.find(b => b.url === currentUrl)) {
       const newBookmark: Bookmark = { id: Date.now().toString(), title, url: currentUrl };
@@ -218,6 +234,13 @@ export default function Browser() {
   };
   
   const handleToggleReadingMode = async () => {
+    if (currentUrl === HOME_URL) {
+       toast({
+        title: "Not available",
+        description: "Reading mode is not available for the home page.",
+      });
+      return;
+    }
     if (isReadingMode) {
       setIsReadingMode(false);
       setReadingContent(null);
@@ -250,6 +273,8 @@ export default function Browser() {
       setIsSummarizing(false);
     }
   };
+  
+  const goHome = () => handleNavigate(HOME_URL);
 
   const sidebarComponent = (
     <BrowserSidebar
@@ -266,8 +291,11 @@ export default function Browser() {
       onGroupTabs={handleGroupTabs}
       isGrouping={isGrouping}
       onAddTab={addTab}
+      onGoHome={goHome}
     />
   );
+  
+  const isHomePage = currentUrl === HOME_URL;
 
   return (
     <div className="flex h-screen w-full bg-background">
@@ -303,22 +331,26 @@ export default function Browser() {
           }
         />
         <div className="flex-1 relative bg-muted/20">
-          {(isLoading && !isReadingMode) && (
+          {(isLoading && !isReadingMode && !isHomePage) && (
             <div className="absolute inset-0 flex items-center justify-center bg-background z-10">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           )}
-          
-          <iframe
-            ref={iframeRef}
-            src={currentUrl}
-            onLoad={handleIframeLoad}
-            className={cn("h-full w-full border-0", isReadingMode && "hidden")}
-            title="Browser Content"
-            sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
-          />
 
-          {isReadingMode && (
+          {isHomePage ? (
+            <HomeTab onSearch={handleNavigate} onNavigate={handleNavigate} initialTabs={initialTabs} />
+          ) : (
+            <iframe
+              ref={iframeRef}
+              src={currentUrl}
+              onLoad={handleIframeLoad}
+              className={cn("h-full w-full border-0", isReadingMode && "hidden")}
+              title="Browser Content"
+              sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
+            />
+          )}
+
+          {isReadingMode && !isHomePage && (
             <div className="h-full w-full bg-background p-4 sm:p-8 overflow-y-auto">
               {isSummarizing ? (
                 <div className="flex flex-col items-center justify-center h-full">
@@ -370,3 +402,5 @@ export default function Browser() {
     </div>
   );
 }
+
+    

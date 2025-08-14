@@ -6,7 +6,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Bookmark as BookmarkIcon, History, Layers, Loader2, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Bookmark as BookmarkIcon, History, Layers, Loader2, Plus, Sparkles, Trash2, X, Home } from 'lucide-react';
 import React, { useState } from 'react';
 import { Input } from './ui/input';
 
@@ -24,6 +24,7 @@ interface BrowserSidebarProps {
   onGroupTabs: () => void;
   isGrouping: boolean;
   onAddTab: (url: string, title?: string) => void;
+  onGoHome: () => void;
 }
 
 export default function BrowserSidebar({
@@ -40,6 +41,7 @@ export default function BrowserSidebar({
   onGroupTabs,
   isGrouping,
   onAddTab,
+  onGoHome,
 }: BrowserSidebarProps) {
   const [newTabUrl, setNewTabUrl] = useState('');
 
@@ -58,6 +60,9 @@ export default function BrowserSidebar({
           <Layers className="text-primary" />
           <h1 className="text-xl font-bold">Minimal Nav</h1>
         </div>
+        <Button variant="ghost" size="icon" onClick={onGoHome}>
+          <Home className="h-5 w-5" />
+        </Button>
       </div>
       <Separator />
       <ScrollArea className="flex-1">
